@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Focus Timer</title>
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --fg: #1d1d1f;
+      --muted: #6e6e73;
+      --accent: #2f6f4f;
+      --accent-fg: #ffffff;
+      --danger: #b23b3b;
+      --border: #d8d6d0;
+      --surface: #ffffff;
+      --face: #fffdf8;
+      --face-rim: #2a2a2c;
+      --sector: #2f6f4f;
+      --hand: #c0392b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161616;
+        --fg: #ececec;
+        --muted: #9a9a9a;
+        --accent: #4fae7f;
+        --accent-fg: #0d0d0d;
+        --danger: #e06666;
+        --border: #333333;
+        --surface: #1f1f1f;
+        --face: #202020;
+        --face-rim: #4a4a4a;
+        --sector: #3f8f68;
+        --hand: #ff6b5b;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      padding: 16px;
+    }
+    main {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 20px;
+    }
+
+    /* Clock dial */
+    #clock {
+      display: block;
+      width: min(84vw, 340px);
+      height: auto;
+      margin: 0 auto 12px;
+    }
+    #clock .face { fill: var(--face); stroke: var(--face-rim); stroke-width: 4; }
+    #clock .mark { stroke: var(--face-rim); stroke-width: 1.2; stroke-linecap: round; }
+    #clock .mark.major { stroke-width: 3; }
+    #clock .num {
+      fill: var(--fg);
+      font-size: 12px;
+      font-weight: 600;
+      text-anchor: middle;
+      dominant-baseline: central;
+      font-variant-numeric: tabular-nums;
+    }
+    #clock .sector { fill: var(--sector); opacity: 0.85; }
+    #clock .hand { stroke: var(--hand); stroke-width: 2; stroke-linecap: round; }
+    #clock .hand-tail { stroke: var(--hand); stroke-width: 4; stroke-linecap: round; }
+    #clock .hub { fill: var(--hand); }
+    #clock .hub-cap { fill: var(--face); }
+    #second-hand {
+      transform-origin: 0 0;
+      /* Quick snap with a slight overshoot, like a quartz clock second hand */
+      transition: transform 0.18s cubic-bezier(0.4, 2.2, 0.6, 1);
+    }
+    #second-hand.no-anim { transition: none; }
+    @media (prefers-reduced-motion: reduce) {
+      #second-hand { transition: none; }
+    }
+
+    #countdown {
+      font-size: 2.5rem;
+      font-weight: 300;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin: 0 0 28px;
+      color: var(--muted);
+    }
+    #countdown.running { color: var(--fg); }
+
+    fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0 0 28px;
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    legend {
+      width: 100%;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .period input { position: absolute; opacity: 0; pointer-events: none; }
+    .period span {
+      display: inline-block;
+      min-width: 56px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+    }
+    .period input:checked + span {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+    }
+    .period input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .period input:disabled + span { cursor: not-allowed; opacity: 0.5; }
+    .period input:disabled:checked + span { opacity: 1; }
+    .controls { display: flex; gap: 12px; justify-content: center; }
+    button {
+      font: inherit;
+      font-weight: 600;
+      padding: 12px 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    #start { background: var(--accent); color: var(--accent-fg); }
+    #stop { background: transparent; color: var(--danger); border-color: var(--danger); }
+    button:disabled { opacity: 0.35; cursor: not-allowed; }
+    #status { margin-top: 24px; min-height: 1.4em; color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Focus Timer</h1>
+
+    <!-- 60-minute dial: the green sector is the remaining time, the red hand ticks each second -->
+    <svg id="clock" viewBox="-130 -130 260 260" aria-hidden="true">
+      <circle class="face" r="124"></circle>
+      <path id="sector" class="sector" d=""></path>
+      <g id="marks"></g>
+      <g id="second-hand">
+        <line class="hand-tail" x1="0" y1="0" x2="0" y2="22"></line>
+        <line class="hand" x1="0" y1="0" x2="0" y2="-98"></line>
+      </g>
+      <circle class="hub" r="6"></circle>
+      <circle class="hub-cap" r="2"></circle>
+    </svg>
+
+    <div id="countdown" role="timer" aria-live="off">30:00</div>
+
+    <fieldset id="periods">
+      <legend>Period</legend>
+      <label class="period"><input type="radio" name="period" value="5"><span>5m</span></label>
+      <label class="period"><input type="radio" name="period" value="15"><span>15m</span></label>
+      <label class="period"><input type="radio" name="period" value="30" checked><span>30m</span></label>
+      <label class="period"><input type="radio" name="period" value="45"><span>45m</span></label>
+      <label class="period"><input type="radio" name="period" value="60"><span>60m</span></label>
+    </fieldset>
+
+    <div class="controls">
+      <button id="start" type="button">Start</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </div>
+
+    <p id="status" aria-live="polite"></p>
+  </main>
+
+  <script>
+    const countdownEl = document.getElementById('countdown');
+    const startBtn = document.getElementById('start');
+    const stopBtn = document.getElementById('stop');
+    const statusEl = document.getElementById('status');
+    const periodInputs = document.querySelectorAll('input[name="period"]');
+    const sectorEl = document.getElementById('sector');
+    const secondHandEl = document.getElementById('second-hand');
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const SECTOR_R = 84;
+
+    let endsAt = null;   // timestamp (ms) when active period ends; null = not running
+    let periodMs = 0;    // length of the active period
+    let tickId = null;
+
+    // --- Dial -----------------------------------------------------------
+    function buildDial() {
+      const marks = document.getElementById('marks');
+      for (let i = 0; i < 60; i++) {
+        const major = i % 5 === 0;
+        const a = (i / 60) * 2 * Math.PI;
+        const sin = Math.sin(a), cos = -Math.cos(a);
+        const line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('class', major ? 'mark major' : 'mark');
+        line.setAttribute('x1', (major ? 88 : 94) * sin);
+        line.setAttribute('y1', (major ? 88 : 94) * cos);
+        line.setAttribute('x2', 102 * sin);
+        line.setAttribute('y2', 102 * cos);
+        marks.appendChild(line);
+        if (major) {
+          const num = document.createElementNS(SVG_NS, 'text');
+          num.setAttribute('class', 'num');
+          num.setAttribute('x', 113 * sin);
+          num.setAttribute('y', 113 * cos);
+          num.textContent = i;
+          marks.appendChild(num);
+        }
+      }
+    }
+
+    // Sector from 12 o'clock clockwise to `minutes` on the 60-minute dial.
+    function sectorPath(minutes) {
+      if (minutes <= 0) return '';
+      if (minutes >= 60) {
+        return `M 0 ${-SECTOR_R} A ${SECTOR_R} ${SECTOR_R} 0 1 1 0 ${SECTOR_R} A ${SECTOR_R} ${SECTOR_R} 0 1 1 0 ${-SECTOR_R} Z`;
+      }
+      const a = (minutes / 60) * 2 * Math.PI;
+      const x = SECTOR_R * Math.sin(a);
+      const y = -SECTOR_R * Math.cos(a);
+      const large = a > Math.PI ? 1 : 0;
+      return `M 0 0 L 0 ${-SECTOR_R} A ${SECTOR_R} ${SECTOR_R} 0 ${large} 1 ${x} ${y} Z`;
+    }
+
+    function setSecondHand(elapsedSec, animate) {
+      // Cumulative angle (not modulo 360) so the hand never spins backwards at the top.
+      secondHandEl.classList.toggle('no-anim', !animate);
+      secondHandEl.style.transform = `rotate(${elapsedSec * 6}deg)`;
+    }
+
+    // --- Timer ----------------------------------------------------------
+    function selectedMinutes() {
+      return Number(document.querySelector('input[name="period"]:checked').value);
+    }
+
+    function format(totalSec) {
+      const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function render(remainingMs, totalMs, animate) {
+      const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+      const totalSec = Math.round(totalMs / 1000);
+      const text = format(remainingSec);
+      countdownEl.textContent = text;
+      document.title = endsAt ? `${text} · Focus Timer` : 'Focus Timer';
+      sectorEl.setAttribute('d', sectorPath(remainingSec / 60));
+      setSecondHand(totalSec - remainingSec, animate);
+    }
+
+    function renderIdle() {
+      const ms = selectedMinutes() * 60 * 1000;
+      render(ms, ms, false);
+    }
+
+    function setRunning(running) {
+      startBtn.disabled = running;
+      stopBtn.disabled = !running;
+      periodInputs.forEach((input) => { input.disabled = running; });
+      countdownEl.classList.toggle('running', running);
+    }
+
+    function tick() {
+      const remaining = endsAt - Date.now();
+      if (remaining <= 0) {
+        finish();
+        return;
+      }
+      render(remaining, periodMs, true);
+    }
+
+    function start() {
+      if (endsAt !== null) return; // already running
+      periodMs = selectedMinutes() * 60 * 1000;
+      endsAt = Date.now() + periodMs;
+      setRunning(true);
+      statusEl.textContent = '';
+      startTicking();
+      tick();
+      tickId = setInterval(tick, 100);
+    }
+
+    function reset(message) {
+      stopTicking();
+      clearInterval(tickId);
+      tickId = null;
+      endsAt = null;
+      setRunning(false);
+      renderIdle();
+      statusEl.textContent = message;
+    }
+
+    function stop() {
+      if (endsAt === null) return; // nothing to stop
+      reset('Stopped.');
+    }
+
+    function finish() {
+      reset('Period complete.');
+      chime();
+    }
+
+    // --- Sound ---------------------------------------------------------
+    // Ticks are scheduled on the audio clock a little ahead of time, so they
+    // stay steady even when the tab is in the background and timers are throttled.
+    // All ticks go through tickBus; disconnecting it silences any already scheduled.
+    // Ticks land on whole seconds from Start, the same moments the second hand steps.
+    let audioCtx = null;
+    let noiseBuffer = null;
+    let tickBus = null;
+    let nextTickAt = 0;
+    let tickCount = 0;
+    let tickSchedulerId = null;
+    const TICK_LOOKAHEAD = 1.5; // seconds of ticks scheduled in advance
+
+    function getAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+        // Short white-noise burst: the raw material for a mechanical click.
+        const len = Math.floor(audioCtx.sampleRate * 0.03);
+        noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    // "tick" and "tock" differ in pitch, like a pendulum clock escapement.
+    function scheduleClick(time, isTock) {
+      const src = audioCtx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const band = audioCtx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = isTock ? 2100 : 3000;
+      band.Q.value = 7;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(isTock ? 0.9 : 0.7, time + 0.002);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.025);
+      src.connect(band).connect(gain).connect(tickBus);
+      src.start(time);
+      src.stop(time + 0.03);
+    }
+
+    function scheduleTicks() {
+      while (nextTickAt < audioCtx.currentTime + TICK_LOOKAHEAD) {
+        scheduleClick(nextTickAt, tickCount % 2 === 1);
+        tickCount += 1;
+        nextTickAt += 1;
+      }
+    }
+
+    function startTicking() {
+      if (!getAudio()) return;
+      tickBus = audioCtx.createGain();
+      tickBus.connect(audioCtx.destination);
+      tickCount = 0;
+      nextTickAt = audioCtx.currentTime + 1; // first tick when the hand first moves
+      scheduleTicks();
+      tickSchedulerId = setInterval(scheduleTicks, 250);
+    }
+
+    function stopTicking() {
+      clearInterval(tickSchedulerId);
+      tickSchedulerId = null;
+      if (tickBus) {
+        tickBus.disconnect();
+        tickBus = null;
+      }
+    }
+
+    function chime() {
+      if (!getAudio()) return;
+      const now = audioCtx.currentTime;
+      [660, 880, 1320].forEach((freq, i) => {
+        const t = now + i * 0.25;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.2, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.9);
+      });
+    }
+
+    startBtn.addEventListener('click', start);
+    stopBtn.addEventListener('click', stop);
+    periodInputs.forEach((input) => {
+      input.addEventListener('change', () => {
+        renderIdle();
+        statusEl.textContent = '';
+      });
+    });
+
+    buildDial();
+    renderIdle();
+  </script>
+</body>
+</html>
