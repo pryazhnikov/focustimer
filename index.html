@@ -3,38 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Focus Timer</title>
+  <title>⌛ Focus Timer</title>
   <style>
+    /* Each token is light-dark(light, dark). The scheme follows the system
+       unless the theme switch sets data-theme on <html>. */
     :root {
-      --bg: #f6f5f2;
-      --fg: #1d1d1f;
-      --muted: #6e6e73;
-      --accent: #2f6f4f;
-      --accent-fg: #ffffff;
-      --danger: #b23b3b;
-      --border: #d8d6d0;
-      --surface: #ffffff;
-      --face: #fffdf8;
-      --face-rim: #2a2a2c;
-      --sector: #2f6f4f;
-      --hand: #c0392b;
+      color-scheme: light dark;
+      --bg: light-dark(#f6f5f2, #161616);
+      --fg: light-dark(#1d1d1f, #ececec);
+      --muted: light-dark(#6e6e73, #9a9a9a);
+      --accent: light-dark(#2f6f4f, #4fae7f);
+      --accent-fg: light-dark(#ffffff, #0d0d0d);
+      --danger: light-dark(#b23b3b, #e06666);
+      --border: light-dark(#d8d6d0, #333333);
+      --surface: light-dark(#ffffff, #1f1f1f);
+      --face: light-dark(#fffdf8, #202020);
+      --face-rim: light-dark(#2a2a2c, #4a4a4a);
+      /* Light scheme: light sector + dark hand, so they differ by lightness, not hue
+         (red on green is hard to tell apart). */
+      --sector: light-dark(#8cc7a4, #3f8f68);
+      --hand: light-dark(#a31f1f, #ff6b5b);
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #161616;
-        --fg: #ececec;
-        --muted: #9a9a9a;
-        --accent: #4fae7f;
-        --accent-fg: #0d0d0d;
-        --danger: #e06666;
-        --border: #333333;
-        --surface: #1f1f1f;
-        --face: #202020;
-        --face-rim: #4a4a4a;
-        --sector: #3f8f68;
-        --hand: #ff6b5b;
-      }
-    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -52,7 +43,7 @@
       text-align: center;
     }
     h1 {
-      font-size: 1rem;
+      font-size: 1.5rem;
       font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -67,9 +58,10 @@
       height: auto;
       margin: 0 auto 12px;
     }
-    #clock .face { fill: var(--face); stroke: var(--face-rim); stroke-width: 4; }
-    #clock .mark { stroke: var(--face-rim); stroke-width: 1.2; stroke-linecap: round; }
-    #clock .mark.major { stroke-width: 3; }
+    /* Rim and minor marks use the header color so they stay in the background */
+    #clock .face { fill: var(--face); stroke: var(--muted); stroke-width: 4; }
+    #clock .mark { stroke: var(--muted); stroke-width: 1.2; stroke-linecap: round; }
+    #clock .mark.major { stroke: var(--face-rim); stroke-width: 3; }
     #clock .num {
       fill: var(--fg);
       font-size: 12px;
@@ -149,16 +141,78 @@
     #start { background: var(--accent); color: var(--accent-fg); }
     #stop { background: transparent; color: var(--danger); border-color: var(--danger); }
     button:disabled { opacity: 0.35; cursor: not-allowed; }
-    #status { margin-top: 24px; min-height: 1.4em; color: var(--muted); font-size: 0.9rem; }
+    #theme-toggle {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      padding: 6px 10px;
+      font-size: 1.1rem;
+      font-weight: 400;
+      line-height: 1;
+      background: var(--surface);
+      color: var(--fg);
+      border-color: var(--border);
+      border-radius: 999px;
+    }
+    #status { margin: 24px 0 0; min-height: 1.4em; color: var(--muted); font-size: 0.9rem; }
+
+    /* Period list, buttons and stats share one column sized by the period list */
+    .panel { width: fit-content; max-width: 100%; margin: 0 auto; }
+    #stats {
+      /* width 0 + min-width 100%: take the panel's width without widening it */
+      width: 0;
+      min-width: 100%;
+      margin-top: 16px;
+      text-align: left;
+    }
+    .stats-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    /* Section label echoes the main header style (uppercase, tracked, bold) */
+    .stats-head h2 {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    /* A plain link look: the reset action should not compete with Start/Stop */
+    button.link {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-weight: 400;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    button.link:hover { color: var(--fg); }
+    #stats-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      min-height: 1.2em;
+    }
+    /* Placeholder, not a label: italic and fainter than the header */
+    #stats-empty { font-size: 0.9rem; font-style: italic; color: var(--muted); opacity: 0.75; align-self: center; }
   </style>
 </head>
 <body>
+  <button id="theme-toggle" type="button"></button>
+
   <main>
-    <h1>Focus Timer</h1>
+    <h1><span id="state-icon" aria-hidden="true">⌛</span> Focus Timer</h1>
 
     <!-- 60-minute dial: the green sector is the remaining time, the red hand ticks each second -->
-    <svg id="clock" viewBox="-130 -130 260 260" aria-hidden="true">
-      <circle class="face" r="124"></circle>
+    <svg id="clock" viewBox="-132 -132 264 264" aria-hidden="true">
+      <circle class="face" r="128"></circle>
       <path id="sector" class="sector" d=""></path>
       <g id="marks"></g>
       <g id="second-hand">
@@ -171,6 +225,7 @@
 
     <div id="countdown" role="timer" aria-live="off">30:00</div>
 
+    <div class="panel">
     <fieldset id="periods">
       <legend>Period</legend>
       <label class="period"><input type="radio" name="period" value="5"><span>5m</span></label>
@@ -186,6 +241,15 @@
     </div>
 
     <p id="status" aria-live="polite"></p>
+
+    <section id="stats" aria-labelledby="stats-title">
+      <div class="stats-head">
+        <h2 id="stats-title">Periods stats</h2>
+        <button id="stats-reset" class="link" type="button">reset</button>
+      </div>
+      <div id="stats-list"></div>
+    </section>
+    </div>
   </main>
 
   <script>
@@ -196,6 +260,14 @@
     const periodInputs = document.querySelectorAll('input[name="period"]');
     const sectorEl = document.getElementById('sector');
     const secondHandEl = document.getElementById('second-hand');
+    const stateIconEl = document.getElementById('state-icon');
+    const themeToggleEl = document.getElementById('theme-toggle');
+    const statsListEl = document.getElementById('stats-list');
+    const statsResetEl = document.getElementById('stats-reset');
+
+    // ⌛ = stopped, ⏳ = running; shown in the header and the tab title.
+    const ICON_IDLE = '⌛';
+    const ICON_RUNNING = '⏳';
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const SECTOR_R = 84;
@@ -264,7 +336,7 @@
       const totalSec = Math.round(totalMs / 1000);
       const text = format(remainingSec);
       countdownEl.textContent = text;
-      document.title = endsAt ? `${text} · Focus Timer` : 'Focus Timer';
+      document.title = endsAt ? `${ICON_RUNNING} ${text} · Focus Timer` : `${ICON_IDLE} Focus Timer`;
       sectorEl.setAttribute('d', sectorPath(remainingSec / 60));
       setSecondHand(totalSec - remainingSec, animate);
     }
@@ -279,6 +351,7 @@
       stopBtn.disabled = !running;
       periodInputs.forEach((input) => { input.disabled = running; });
       countdownEl.classList.toggle('running', running);
+      stateIconEl.textContent = running ? ICON_RUNNING : ICON_IDLE;
     }
 
     function tick() {
@@ -296,6 +369,7 @@
       endsAt = Date.now() + periodMs;
       setRunning(true);
       statusEl.textContent = '';
+      stopChime();
       startTicking();
       tick();
       tickId = setInterval(tick, 100);
@@ -314,10 +388,12 @@
     function stop() {
       if (endsAt === null) return; // nothing to stop
       reset('Stopped.');
+      recordPeriod('stopped');
     }
 
     function finish() {
       reset('Period complete.');
+      recordPeriod('done');
       chime();
     }
 
@@ -393,20 +469,40 @@
       }
     }
 
+    // End-of-period signal: a three-note phrase (1.4s) played CHIME_REPEATS times
+    // with a short pause between. Routed through chimeBus so Start can cut it off.
+    const CHIME_REPEATS = 3;
+    const CHIME_GAP = 0.2;    // pause between phrases, seconds
+    const CHIME_PHRASE = 1.4; // last note starts at 0.5s and rings 0.9s
+    let chimeBus = null;
+
     function chime() {
       if (!getAudio()) return;
+      stopChime();
+      chimeBus = audioCtx.createGain();
+      chimeBus.connect(audioCtx.destination);
       const now = audioCtx.currentTime;
-      [660, 880, 1320].forEach((freq, i) => {
-        const t = now + i * 0.25;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.2, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(t);
-        osc.stop(t + 0.9);
-      });
+      for (let r = 0; r < CHIME_REPEATS; r++) {
+        const phraseAt = now + r * (CHIME_PHRASE + CHIME_GAP);
+        [660, 880, 1320].forEach((freq, i) => {
+          const t = phraseAt + i * 0.25;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.2, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+          osc.connect(gain).connect(chimeBus);
+          osc.start(t);
+          osc.stop(t + 0.9);
+        });
+      }
+    }
+
+    function stopChime() {
+      if (chimeBus) {
+        chimeBus.disconnect();
+        chimeBus = null;
+      }
     }
 
     startBtn.addEventListener('click', start);
@@ -418,8 +514,84 @@
       });
     });
 
+    // --- Stats ---------------------------------------------------------
+    // One entry per period, in order: 'done' (finished, ✅) or 'stopped' (❌).
+    // Kept in localStorage so a reload doesn't lose the day's history.
+    const STATS_KEY = 'focustimer.stats';
+    const STATS_ICON = { done: '✅', stopped: '❌' };
+
+    function loadStats() {
+      try {
+        const list = JSON.parse(localStorage.getItem(STATS_KEY));
+        return Array.isArray(list) ? list.filter((s) => s in STATS_ICON) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    let stats = loadStats();
+
+    function saveStats() {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch { /* storage unavailable: keep in memory */ }
+    }
+
+    function renderStats() {
+      statsListEl.replaceChildren();
+      if (stats.length === 0) {
+        const empty = document.createElement('span');
+        empty.id = 'stats-empty';
+        empty.textContent = 'None yet';
+        statsListEl.appendChild(empty);
+      }
+      for (const s of stats) {
+        const item = document.createElement('span');
+        item.textContent = STATS_ICON[s];
+        item.setAttribute('aria-hidden', 'true');
+        statsListEl.appendChild(item);
+      }
+      const done = stats.filter((s) => s === 'done').length;
+      statsListEl.setAttribute('aria-label', `${done} finished, ${stats.length - done} stopped`);
+      statsListEl.setAttribute('role', 'img');
+      statsResetEl.hidden = stats.length === 0;
+    }
+
+    function recordPeriod(result) {
+      stats.push(result);
+      saveStats();
+      renderStats();
+    }
+
+    statsResetEl.addEventListener('click', () => {
+      stats = [];
+      saveStats();
+      renderStats();
+    });
+
+    // --- Theme switch (mainly for testing both schemes) ----------------
+    // Not persisted: a reload goes back to following the system scheme.
+    const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function currentTheme() {
+      return document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+    }
+
+    function renderThemeToggle() {
+      const next = currentTheme() === 'dark' ? 'light' : 'dark';
+      themeToggleEl.textContent = next === 'dark' ? '🌙' : '☀️';
+      themeToggleEl.setAttribute('aria-label', `Switch to ${next} theme`);
+      themeToggleEl.title = `Switch to ${next} theme`;
+    }
+
+    themeToggleEl.addEventListener('click', () => {
+      document.documentElement.dataset.theme = currentTheme() === 'dark' ? 'light' : 'dark';
+      renderThemeToggle();
+    });
+    systemDark.addEventListener('change', renderThemeToggle);
+
     buildDial();
     renderIdle();
+    renderThemeToggle();
+    renderStats();
   </script>
 </body>
 </html>
