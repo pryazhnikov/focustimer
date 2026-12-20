@@ -13,6 +13,8 @@ It's the main source of truth for the project "meta data".
 - Single `index.html`, no build, no dependencies; works opened from disk or via any static server. (001)
 - PWA files sit next to it: `manifest.webmanifest`, `sw.js`, `icons/`. Still no build, no dependencies. Opening `index.html` from disk keeps working; PWA features only when served over https/localhost. (003)
 - Hosted on GitHub Pages (HTTPS) under a project path, so all PWA URLs are relative (`./`). (003)
+- All deployed files live in `app/`; the site root is `app/`. Docs, spec, README and screenshots stay in the repo root and are not published. (003)
+- Deploy via GitHub Actions (`.github/workflows/pages.yml`), triggered only by changes in `app/` or the workflow itself, plus a manual run. Branch deploy was rejected: it can only serve `/` or `/docs` and redeploys on every push. (003)
 - Sounds are synthesized with Web Audio — no audio files to ship. (001)
 
 ## Timer
@@ -65,7 +67,7 @@ It's the main source of truth for the project "meta data".
 
 - Goal: install on an Android phone from the browser (Chrome "Install app"). No app stores. iOS ignored for now. (003)
 - Cache-first service worker: all app files precached on install, so after the first visit the app runs fully offline. (003)
-- Updates: `VERSION` in `sw.js` must change in every deploy that touches `index.html`, `manifest.webmanifest` or `icons/` — otherwise installed apps keep serving the old version forever, silently. One bump per deploy is enough, not per edit. Browser sees the new `sw.js`, caches the new files in the background (bypassing HTTP cache), `skipWaiting` + `clients.claim`; the new version shows on the next launch. No update UI. (003)
+- Updates: `VERSION` in `sw.js` must change in every deploy, i.e. every push that touches `app/` — otherwise installed apps keep serving the old version forever, silently. One bump per deploy is enough, not per edit. Browser sees the new `sw.js`, caches the new files in the background (bypassing HTTP cache), `skipWaiting` + `clients.claim`; the new version shows on the next launch. No update UI. (003)
 - Screen lock / backgrounded app is ignored for now: ticking, chime and vibration need the page visible. (003)
-- Icon: own hourglass drawing (the ⏳ idea, not copied emoji art): cream face and dark rim from the dial palette; sand is clay-court color `#c9773f` (like Roland-Garros terre battue), not green — reads as sand at a glance. Source `icons/icon.svg` (also the favicon); 192/512 PNGs rendered from it with `rsvg-convert`, used as both `any` and `maskable` (content inside the safe zone). (003)
+- Icon: own hourglass drawing (the ⏳ idea, not copied emoji art): cream face and dark rim from the dial palette; sand is clay-court color `#c9773f` (like Roland-Garros terre battue), not green — reads as sand at a glance. Source `app/icons/icon.svg` (also the favicon); 192/512 PNGs rendered from it with `rsvg-convert`, used as both `any` and `maskable` (content inside the safe zone). (003)
 - Manifest: name "Focus Timer", `display: standalone`, theme/background color = page background. `theme-color` meta follows the system scheme. Orientation not locked; theme switch kept. (003)
