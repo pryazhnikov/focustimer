@@ -11,6 +11,8 @@ It's the main source of truth for the project "meta data".
 ## Platform
 
 - Single `index.html`, no build, no dependencies; works opened from disk or via any static server. (001)
+- PWA files sit next to it: `manifest.webmanifest`, `sw.js`, `icons/`. Still no build, no dependencies. Opening `index.html` from disk keeps working; PWA features only when served over https/localhost. (003)
+- Hosted on GitHub Pages (HTTPS) under a project path, so all PWA URLs are relative (`./`). (003)
 - Sounds are synthesized with Web Audio — no audio files to ship. (001)
 
 ## Timer
@@ -47,6 +49,7 @@ It's the main source of truth for the project "meta data".
 - The `AudioContext` is created/resumed inside the Start click, so browsers allow playback. (001)
 - The end-of-period signal is optional per spec; ticking is not. (001)
 - End-of-period signal: the 3-note chime played 3 times with a 0.2s pause (~4.6s total). (002)
+- End-of-period signal also vibrates: one 600 ms buzz per chime phrase, in step with the sound; only on natural finish, not on Stop. Start cancels it with the chime. Android only; a no-op elsewhere. (003)
 - Every scheduled sound goes through its own gain "bus" (`tickBus`, `chimeBus`) so it can be silenced instantly; starting a new period cuts off a playing chime. (002)
 
 ## Stats
@@ -57,3 +60,12 @@ It's the main source of truth for the project "meta data".
 - Block header "Periods stats" with a "reset" action styled as a link (semantically a `<button>` for keyboard/screen readers). Reset is hidden while the list is empty; empty state reads "None yet". (002)
 - Header and empty state must look different: header is a section label in the main header style (uppercase, tracked, bold, 0.75rem); empty state is a faint italic placeholder. (002)
 - Stats persist in `localStorage` (`focustimer.stats`) so a reload keeps them; reset clears them. No confirmation on reset. (002)
+
+## PWA
+
+- Goal: install on an Android phone from the browser (Chrome "Install app"). No app stores. iOS ignored for now. (003)
+- Cache-first service worker: all app files precached on install, so after the first visit the app runs fully offline. (003)
+- Updates: `VERSION` in `sw.js` must change in every deploy that touches `index.html`, `manifest.webmanifest` or `icons/` — otherwise installed apps keep serving the old version forever, silently. One bump per deploy is enough, not per edit. Browser sees the new `sw.js`, caches the new files in the background (bypassing HTTP cache), `skipWaiting` + `clients.claim`; the new version shows on the next launch. No update UI. (003)
+- Screen lock / backgrounded app is ignored for now: ticking, chime and vibration need the page visible. (003)
+- Icon: own hourglass drawing (the ⏳ idea, not copied emoji art): cream face and dark rim from the dial palette; sand is clay-court color `#c9773f` (like Roland-Garros terre battue), not green — reads as sand at a glance. Source `icons/icon.svg` (also the favicon); 192/512 PNGs rendered from it with `rsvg-convert`, used as both `any` and `maskable` (content inside the safe zone). (003)
+- Manifest: name "Focus Timer", `display: standalone`, theme/background color = page background. `theme-color` meta follows the system scheme. Orientation not locked; theme switch kept. (003)

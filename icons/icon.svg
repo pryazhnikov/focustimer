@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: hourglass with flowing sand (⏳), in the dial's palette:
+       cream face, dark rim, clay-court (terre battue) sand. Full-bleed background and all
+       content inside the maskable safe zone (circle r=204 at the center). -->
+  <defs>
+    <clipPath id="glass">
+      <path d="M180 128 C180 204 248 222 248 256 C248 290 180 308 180 384 L332 384 C332 308 264 290 264 256 C264 222 332 204 332 128 Z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#fffdf8"/>
+  <g clip-path="url(#glass)" fill="#c9773f">
+    <!-- sand left in the top bulb -->
+    <rect x="150" y="196" width="212" height="70"/>
+    <!-- pile in the bottom bulb -->
+    <path d="M150 384 L150 352 C200 352 230 318 256 318 C282 318 312 352 362 352 L362 384 Z"/>
+    <!-- falling stream -->
+    <rect x="252" y="250" width="8" height="80"/>
+  </g>
+  <path d="M180 128 C180 204 248 222 248 256 C248 290 180 308 180 384 L332 384 C332 308 264 290 264 256 C264 222 332 204 332 128 Z"
+        fill="none" stroke="#2a2a2c" stroke-width="12" stroke-linejoin="round"/>
+  <rect x="146" y="100" width="220" height="32" rx="12" fill="#2a2a2c"/>
+  <rect x="146" y="380" width="220" height="32" rx="12" fill="#2a2a2c"/>
+</svg>
