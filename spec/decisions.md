@@ -15,6 +15,7 @@ It's the main source of truth for the project "meta data".
 - Hosted on GitHub Pages (HTTPS) under a project path, so all PWA URLs are relative (`./`). (003)
 - All deployed files live in `app/`; the site root is `app/`. Docs, spec, README and screenshots stay in the repo root and are not published. (003)
 - Deploy via GitHub Actions (`.github/workflows/pages.yml`), triggered only by changes in `app/` or the workflow itself, plus a manual run. Branch deploy was rejected: it can only serve `/` or `/docs` and redeploys on every push. (003)
+- Upload and deploy are separate workflow jobs: GitHub may list a fresh artifact with a delay, so deploying in the same job randomly fails with "No artifacts named github-pages" ([deploy-pages#451](https://github.com/actions/deploy-pages/issues/451)). It also makes "Re-run failed jobs" safe: only the deploy repeats, no duplicate artifact. (003)
 - Sounds are synthesized with Web Audio — no audio files to ship. (001)
 
 ## Timer
